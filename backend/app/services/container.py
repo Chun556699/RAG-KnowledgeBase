@@ -28,6 +28,10 @@ from app.core.rag.retriever import Retriever
 from app.core.rag.sparse import BM25Index
 from app.core.rag.splitter import TextSplitter
 from app.core.rag.vectorstore import VectorStore
+from app.industrial.mqtt_bus import MQTTBridge
+from app.industrial.service import IndustrialService
+from app.industrial.store import IndustrialStore
+from app.industrial.vector import VectorStoreRouter
 from app.services.agent_service import AgentService
 from app.services.chat_service import ChatService
 from app.services.document_service import DocumentService
@@ -136,6 +140,33 @@ class Container:
             settings=settings,
         )
 
+        # ---------- 工业 MACC 多智能体演示域 ----------
+        # 独立于通用 RAG 平台，模拟「设备接入 → 数据总线 → 知识检索 →
+        # Agent 工作流 → 工单闭环 → 数据大屏」的岗位业务链路。
+        self.industrial_store = IndustrialStore(settings.industrial_db_path)
+        self.industrial_vectors = VectorStoreRouter(
+            embedder=embedder,
+            default_backend=settings.industrial_vector_backend,
+            numpy_path=settings.industrial_vector_path,
+            chroma_dir=settings.industrial_chroma_path,
+            milvus_uri=settings.industrial_milvus_uri,
+        )
+        self.mqtt_bridge = MQTTBridge(
+            store=self.industrial_store,
+            enabled=settings.mqtt_enabled,
+            host=settings.mqtt_host,
+            port=settings.mqtt_port,
+            topic_prefix=settings.mqtt_topic_prefix,
+            client_id=settings.mqtt_client_id,
+        )
+        self.industrial = IndustrialService(
+            settings=settings,
+            store=self.industrial_store,
+            vector_store=self.industrial_vectors,
+            mqtt_bridge=self.mqtt_bridge,
+            llm_factory=self.llm_factory,
+        )
+
         logger.info("依赖容器初始化完成")
 
     def _knowledge_search(self, query: str) -> str:
@@ -174,8 +205,10 @@ class Container:
         self.retriever.set_embedder(embedder)
 
     def shutdown(self) -> None:
-        """释放资源（关闭数据库连接等）。"""
+        """释放资源（关闭数据库连接、向量后端本地服务等）。"""
         self.memory_store.close()
+        self.industrial_vectors.close()
+        self.industrial_store.close()
         logger.info("依赖容器已释放资源")
 
 

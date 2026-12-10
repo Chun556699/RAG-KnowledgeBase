@@ -1,0 +1,2 @@
+# Windows batch scripts need CRLF in working tree; repository blobs stay normalized.
+*.bat text eol=crlf

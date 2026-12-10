@@ -20,9 +20,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential curl \
     && rm -rf /var/lib/apt/lists/*
 
-# 先复制依赖清单并安装，充分利用 Docker 层缓存
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+# 先复制依赖清单并安装，充分利用 Docker 层缓存。
+# 镜像默认包含 Chroma/Milvus Lite 可选依赖，便于容器内直接演示真实向量后端；
+# 如需最小镜像：docker build --build-arg WITH_VECTOR_EXTRAS=false ...
+COPY requirements.txt requirements-vector.txt ./
+ARG WITH_VECTOR_EXTRAS=true
+RUN pip install --upgrade pip \
+    && pip install -r requirements.txt \
+    && if [ "$WITH_VECTOR_EXTRAS" = "true" ]; then pip install -r requirements-vector.txt; fi
 
 # 复制应用代码
 COPY . .

@@ -1,253 +1,315 @@
-# 🧩 AI 知识库平台 · AI Knowledge Base Platform
+# MACC 工业多智能体平台 · AI Knowledge Base Platform
 
-<p><b>简体中文</b>　｜　<a href="#-english-introduction">English</a></p>
+<p><b>简体中文</b>　｜　<a href="#english-introduction">English</a></p>
 
-> **一句话**：独立设计并实现的**生产级 AI 知识库平台**，打通 **RAG（真实语义嵌入 + 混合检索 + 两阶段重排序 + CRAG 纠正性检索）、ReAct 智能体、多模型 LLM、上下文记忆、知识图谱（含图增强检索）、RAGAS 质量评估** 六大能力；支持在 **Web 端接入 / 切换大模型密钥并脱密保护**，前后端分离 + 分层架构，Docker 一键部署。
+> **一句话**：这是一个面向「全栈应用工程师（AI 智能体应用开发方向）」岗位打造的**可运行全栈作品集**。项目在原有 RAG 知识库平台基础上扩展为 **MACC 工业多智能体平台**，覆盖 **UniApp/Vue 多端页面、工业数据大屏、管理后台、FastAPI CRUD、LangGraph Agent 编排、Chroma/Milvus 向量知识库、RAG/Prompt 调试、MQTT/REST 数据总线、工单闭环与 Docker 部署**。
 
-本项目覆盖现代 AI 产品「文档摄取 → 向量检索 → 提示工程 → 智能体编排 → 多轮记忆 → 知识图谱 → 前端交互」的完整链路，是一个可运行、可测试、可扩展的工程作品集。为保证可演示性，嵌入内置**离线确定性 Mock**（零密钥即可跑通整条 RAG 链路），生产可一键切换为**真实语义嵌入（bge-m3）**。
-
-### 🌍 English Introduction
-
-> A **production-grade AI Knowledge Base Platform**, independently designed and built, integrating five core capabilities: **RAG (real semantic embeddings + two-stage reranking), a ReAct agent, multi-provider LLMs, contextual memory, and a knowledge graph**. LLM / embedding / reranker **API keys can be configured and hot-switched from the Web UI with secret masking** — keys never leave the page. Decoupled frontend/backend with a layered architecture, one-command Docker deployment.
-
-It covers the full modern-AI pipeline — *document ingestion → vector retrieval → prompt engineering → agent orchestration → multi-turn memory → knowledge graph → web interaction* — as a runnable, testable and extensible engineering showcase. A built-in **offline deterministic mock embedder** lets the entire RAG chain run with **zero keys** (ideal for demos, CI and the 49 offline unit tests); switch to **real semantic embeddings (bge-m3)** for production.
+它不是静态截图 Demo：页面操作会真实调用 API、写入 SQLite、更新向量索引、执行 LangGraph、生成工单与运行轨迹。默认零密钥、零外部服务即可离线运行；填入模型密钥或安装可选依赖后可切换真实 LLM、Chroma/Milvus 和 MQTT Broker。
 
 ---
 
-## 🖥️ 界面预览 · Screenshot
+## 界面预览
 
-![AI 知识库平台 Web 界面 · Web UI](./docs/assets/screenshot.png)
+### 工业数据管控大屏
 
-> 单页应用，左侧导航涵盖**智能对话、知识库、知识图谱、智能体、记忆管理、提示工程、质量评估、系统设置**八大模块；顶部可实时切换模型，底部实时健康状态。
-> _A single-page app; the sidebar covers all seven modules: Chat, Documents, Knowledge Graph, Agent, Memory, Prompt Engineering and Settings._
+![MACC 工业数据大屏](./docs/assets/macc-dashboard.jpg)
+
+### MACC / LangGraph 智能体编排
+
+![MACC Agent 编排](./docs/assets/macc-agent-topology.jpg)
+
+### RAG 知识库与 Prompt 调试台
+
+![RAG Prompt 调试台](./docs/assets/macc-rag-debugger.jpg)
+
+### 管理后台与移动巡检
+
+| 工业资源管理后台 | UniApp 移动巡检 |
+| --- | --- |
+| ![管理后台](./docs/assets/macc-admin-crud.jpg) | ![移动巡检](./docs/assets/macc-mobile-field.jpg) |
+
+更多截图、API 示例、验证命令与面试讲解路线见：[`docs/macc-industrial-demo.md`](./docs/macc-industrial-demo.md)。
 
 ---
 
-## 🏛️ 系统架构 · Architecture
+## 岗位技术栈覆盖
 
-**前后端分离 + 后端四层**，依赖方向自上而下，核心能力层不感知上层。_Decoupled frontend/backend with a four-layer backend; dependencies point downward and the core layer is framework-agnostic._
+| 岗位能力 | 项目实现 |
+| --- | --- |
+| UniApp / Vue 数据大屏、后台、多端页面 | Vue3 + uni-app + TypeScript，包含大屏、后台、Agent 编排、RAG 调试、移动巡检 5 个页面 |
+| 多终端适配与效果调优 | Wot Design Uni、uCharts、响应式深色工业视觉体系；开发模式支持局域网 IP 联调，小程序/App 同源编译 |
+| MACC/Agent 场景编排 | 场景、节点、边、条件分支、Prompt、阈值、MQTT Topic、REST 回调均可持久化配置 |
+| LangChain / LangGraph 原理 | 使用真实 LangGraph `StateGraph` 编译执行，保留节点输入/输出/分支/耗时 trace |
+| Milvus / Chroma 向量知识库 | `VectorStoreRouter` 统一适配 numpy / Chroma / Milvus Lite，可用性检测、自动降级与跨后端按需同步 |
+| RAG 检索与 Prompt 调试 | 返回答案、命中片段、相似度、向量后端、fallback 标记与最终注入 Prompt |
+| Python 后端 CRUD / API 集成 | FastAPI + Pydantic + SQLite Repository，覆盖设备/遥测/工单/知识/场景/运行记录 |
+| MQTT / HTTP 通信 | `aiomqtt` 真实 broker 桥接 + 内置模拟总线；REST 报数统一进入数据总线 |
+| 独立开发、测试、部署 | 85 个离线 pytest、Vue 类型检查、H5 构建、Docker Compose、一键启动脚本 |
+| 工业数字化系统思维 | 设备接入 → 数据总线 → 知识/RAG → Agent 决策 → 工单 → 现场闭环 → 大屏态势 |
+
+---
+
+## 系统架构
 
 ```mermaid
-flowchart TB
-    subgraph Client["🖥️ 前端 Frontend · React 18 + Vite + TypeScript"]
-        UI["Chat / Documents / Graph / Agent / Memory / Prompt / Settings 面板"]
+flowchart LR
+    subgraph Clients["多端前端"]
+        H5["Vue3 + uni-app H5<br/>大屏 / 后台 / Agent / RAG"]
+        Mobile["uni-app 移动巡检"]
+        React["原 React RAG 工作台"]
     end
 
-    subgraph Gateway["🌐 网关 Gateway"]
-        NG["Nginx 静态托管 + /api 反代（生产）<br/>Vite Proxy（开发）"]
+    subgraph Backend["FastAPI 后端"]
+        API["工业 REST API<br/>设备 / 工单 / 知识 / 场景 CRUD"]
+        RAGAPI["RAG + Prompt 调试"]
+        MACC["MACC 场景服务"]
+        INGEST["REST 报数入口"]
     end
 
-    subgraph Backend["⚙️ 后端 Backend · FastAPI · Python 3.11"]
-        APP["main.py · CORS / 全局异常 / lifespan / 路由注册"]
-        API["API 路由层 app/api<br/>documents · chat · agent · memory · models · graph · settings"]
-        SVC["服务编排层 app/services<br/>Container 组合根 · Document / Chat / Agent / Graph Service"]
-        subgraph CORE["核心能力层 app/core"]
-            LLM["LLM 抽象 + 工厂"]
-            RAG["RAG 混合检索 + 重排"]
-            AGENT["ReAct Agent"]
-            MEM["Memory 记忆"]
-            GRAPH["知识图谱"]
-            CFG["RuntimeConfigStore<br/>运行时配置 + 脱密"]
-        end
-        APP --> API --> SVC --> CORE
+    subgraph Core["运行时核心"]
+        LG["LangGraph StateGraph<br/>状态 / 节点 / 边 / 条件路由"]
+        VS["VectorStoreRouter<br/>numpy / Chroma / Milvus"]
+        BUS["MQTT / 模拟数据总线"]
     end
 
-    subgraph Infra["🗄️ 基础设施 Infrastructure"]
-        VS["numpy 向量库"]
-        DB["SQLite"]
-        FS["文件系统 / 上传"]
+    subgraph Infra["持久化与外部系统"]
+        DB[("SQLite")]
+        CH[("Chroma 可选")]
+        MI[("Milvus Lite / Server 可选")]
+        MQ[["MQTT Broker 可选"]]
+        MES[["MES / SCADA / ERP"]]
     end
 
-    subgraph External["☁️ 外部服务 External · OpenAI 兼容"]
-        EXLLM["DeepSeek / 小米 MiMo"]
-        EMB["Embedding bge-m3"]
-        RR["Reranker bge-reranker-v2-m3"]
-    end
-
-    UI -->|"HTTP / SSE"| NG
-    NG --> APP
-
-    RAG --> VS
-    RAG --> EMB
-    RAG --> RR
-    RAG --> FS
-    MEM --> DB
-    LLM --> EXLLM
-    CFG -.->|"凭据单一事实来源"| LLM
-    CFG -.-> RAG
+    H5 --> API
+    Mobile --> API
+    React --> RAGAPI
+    API --> DB
+    MACC --> LG
+    RAGAPI --> VS
+    LG --> VS
+    LG --> BUS
+    INGEST --> BUS
+    BUS --> MQ
+    VS --> CH
+    VS --> MI
+    MES --> INGEST
 ```
 
-> 更详细的分层职责与模块深剖见 [`docs/system-overview.md`](./docs/system-overview.md)。
+原平台的四层后端、RAG 混合检索、ReAct Agent、知识图谱、记忆与质量评估能力仍然保留；更详细说明见 [`docs/system-overview.md`](./docs/system-overview.md)。
 
 ---
 
-## ✨ 核心功能
+## 快速开始
 
-| 模块 | 能力 |
-| --- | --- |
-| **RAG 检索增强** | 多格式文档（PDF/Word/TXT/Markdown）上传 → 解析 → 递归分块 → 向量化入库；**混合检索**（向量稠密 + BM25 稀疏 + RRF 融合）+ **两阶段重排**（向量召回 + Cross-Encoder 精排）+ **CRAG 纠正性检索**（检索质量评估 + 自动改写重检索）；相关性阈值过滤，无据不编造 |
-| **多模型 LLM** | 统一抽象层封装 DeepSeek / 小米 MiMo（均兼容 OpenAI 协议）；工厂模式 + 实例缓存；运行时一键切换；模板化提示工程；SSE 流式输出 |
-| **ReAct 智能体** | 复杂任务自动拆解（规划）→ 工具调用（计算器/时间/知识库检索）→ 结果汇总 → 自我反思迭代，全过程可视化 |
-| **上下文记忆** | 多轮会话上下文维护；长期记忆持久化（主题 + 重要度 + TTL）；跨会话历史检索；过期自动清理 |
-| **知识图谱** | LLM 抽取「实体-关系-实体」三元组 → 并发限流 → 聚合去重加权 → cytoscape 可视化；**图增强检索（GraphRAG）**：实体匹配 + 邻居扩展，图谱三元组与文档片段联合注入提示词 |
-| **质量评估（RAGAS）** | LLM 自动评估回答的**忠实度**（是否编造）与**答案相关性**（是否切题）；前端「质量评估」面板可视化展示；支持离线回归 |
-| **系统设置** | Web 端配置 / 切换 LLM、嵌入、重排序密钥；脱敏展示；热重载免重启 |
-| **前端界面** | 深色主题、响应式布局；SSE 流式打字机效果；检索来源展示；Agent 执行轨迹时间线；实时健康状态 |
+### 方式一：Windows 一键脚本
 
----
+前置：Python 3.10+、Node.js 22.12+。
 
-## 🏗️ 技术栈
+```bat
+git clone https://github.com/Chun556699/RAG-KnowledgeBase.git
+cd RAG-KnowledgeBase
+scripts\start-demo.bat
+```
 
-- **后端**：Python 3.11 · FastAPI · Pydantic v2 · pydantic-settings · asyncio · openai SDK · httpx · 本地 numpy 向量库 · SQLite
-- **模型 / 服务**：DeepSeek · 小米 MiMo（OpenAI 兼容，可运行时切换）；嵌入 bge-m3；重排序 bge-reranker-v2-m3
-- **前端**：React 18 · Vite 5 · TypeScript（strict）· 原生 SSE 流式解析 · cytoscape
-- **部署**：Docker · Docker Compose · Nginx（静态托管 + API 反向代理）
-- **测试**：pytest · pytest-asyncio（49 例，全离线）
+访问：
 
-> 架构、API、部署的详细文档见 [`docs/`](./docs) 目录：
-> - [架构设计](./docs/architecture.md)
-> - [API 文档](./docs/api.md)
-> - [部署指南](./docs/deployment.md)
+- MACC 工业智能体 Demo：<http://localhost:5173/#/>
+- 后端 Swagger API：<http://localhost:8000/docs>
 
----
-
-## 🚀 快速开始
-
-### 方式一：Docker（推荐，一键启动）
-
-前置：安装 [Docker](https://www.docker.com/) 与 Docker Compose。
+### 方式二：macOS / Linux 一键脚本
 
 ```bash
-# 在项目根目录执行
+git clone https://github.com/Chun556699/RAG-KnowledgeBase.git
+cd RAG-KnowledgeBase
+./scripts/start-demo.sh
+```
+
+### 方式三：Docker Compose
+
+```bash
 docker compose up -d --build
 ```
 
-启动后访问：
+访问：
 
-- 前端界面：<http://localhost>
-- 后端 API 文档（Swagger）：<http://localhost:8000/docs>
-- 健康检查：<http://localhost:8000/api/health>
+- MACC 工业 Demo：<http://localhost:8080>
+- 原 RAG React 前端：<http://localhost>
+- 后端 Swagger：<http://localhost:8000/docs>
 
-> 嵌入与向量检索开箱即用（离线）；对话/Agent 需在 `backend/.env` 中填入 DeepSeek 或 MiMo 密钥，见下方「配置模型密钥」。
-
-### 方式二：本地开发
-
-需要本机安装 **Python 3.11+** 与 **Node.js 18+**。
-
-**1) 启动后端**
+### 手动开发模式
 
 ```bash
+# 终端 1：后端
 cd backend
 python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS / Linux
-# source .venv/bin/activate
-
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env      # Windows；macOS/Linux 用 cp
+cp .env.example .env            # Windows: copy .env.example .env
 uvicorn app.main:app --reload --port 8000
+
+# 终端 2：UniApp/Vue 工业 Demo
+cd frontend-uniapp
+npm ci
+npm run dev:h5
 ```
-
-**2) 启动前端**（另开一个终端）
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-前端开发服务器默认运行在 <http://localhost:5173>，并通过 Vite 代理将 `/api` 转发到后端 `http://localhost:8000`。
 
 ---
 
-## 🔑 配置模型密钥
+## 可选真实依赖
 
-编辑 `backend/.env`（从 `.env.example` 复制而来），填入 DeepSeek 或小米 MiMo 的密钥：
+### 真实模型密钥
+
+编辑 `backend/.env`：
 
 ```ini
-# 默认提供商：deepseek / mimo
 DEFAULT_LLM_PROVIDER=deepseek
-
-# DeepSeek（OpenAI 兼容）
 DEEPSEEK_API_KEY=sk-xxxxxxxx
-
-# 或小米 MiMo
-MIMO_API_KEY=xxxxxxxx
+EMBEDDING_PROVIDER=openai
+EMBEDDING_BASE_URL=https://api.siliconflow.cn/v1
+EMBEDDING_API_KEY=sk-xxxxxxxx
+EMBEDDING_MODEL=BAAI/bge-m3
 ```
 
-重启后端即可。前端顶部的「模型选择器」会自动识别已配置密钥的提供商并允许运行时切换。
+不要把密钥提交到 Git。
 
----
-
-## 🧪 运行测试
+### Chroma / Milvus Lite
 
 ```bash
 cd backend
-pip install -r requirements.txt   # 已包含 pytest / pytest-asyncio
-pytest -v
+pip install -r requirements-vector.txt
 ```
 
-测试覆盖核心模块（**全部离线运行，无需 API Key 或外部服务**）：
+配置：
 
-- `test_embeddings.py`：嵌入的确定性、归一化、语义相似度排序
-- `test_splitter.py`：文本分块的大小约束与边界条件
-- `test_parsing.py`：LLM 输出的健壮 JSON 抽取
-- `test_memory.py`：会话生命周期、历史检索、长期记忆与 TTL 清理
-- `test_tools.py`：Agent 工具（含计算器安全校验）与注册中心
-- `test_llm.py`：OpenAI 兼容提供商（DeepSeek/MiMo）的构造校验 + 工厂的切换与缓存
-- `test_retriever.py`：索引构建、语义检索、按文档删除、上下文拼接（使用内存版假向量库）
-- `test_vectorstore.py`：本地 numpy 向量库的增删、相似度检索、元数据过滤与持久化
+```ini
+INDUSTRIAL_VECTOR_BACKEND=auto     # auto / numpy / chroma / milvus
+INDUSTRIAL_CHROMA_PATH=./data/chroma
+INDUSTRIAL_MILVUS_URI=./data/milvus_lite.db
+```
+
+生产 Milvus Server：
+
+```ini
+INDUSTRIAL_VECTOR_BACKEND=milvus
+INDUSTRIAL_MILVUS_URI=http://localhost:19530
+```
+
+### 真实 MQTT Broker
+
+```ini
+MQTT_ENABLED=true
+MQTT_HOST=localhost
+MQTT_PORT=1883
+MQTT_TOPIC_PREFIX=factory
+```
+
+broker 不可用时服务不会阻塞，会继续使用本地模拟总线并在 `/api/industrial/mqtt/status` 中暴露状态。
 
 ---
 
-## 📁 项目结构
+## 测试与构建验证
 
+```bash
+cd backend
+source .venv/bin/activate
+pytest -q
+
+cd ../frontend-uniapp
+npm run type-check
+npm run build:h5
 ```
-our-project/
-├── backend/                    # FastAPI 后端
+
+当前交付基线：
+
+- 后端：**85 passed**
+- 前端类型检查：**通过**
+- H5 生产构建：**通过**
+- 微信小程序生产构建：**通过**
+- Docker Compose 配置与双镜像构建：**通过**
+- 容器运行时冒烟：健康检查、工业 overview、Chroma 向量状态与 Nginx `/api` 反代可用
+- 浏览器验证：大屏、后台 CRUD、Agent 执行、RAG 检索注入、移动巡检闭环可用
+
+---
+
+## 项目结构
+
+```text
+RAG-KnowledgeBase/
+├── backend/                         # FastAPI 后端
 │   ├── app/
-│   │   ├── main.py             # 应用入口（生命周期、CORS、异常、路由）
-│   │   ├── config.py           # pydantic-settings 配置（离线嵌入默认开箱即用）
-│   │   ├── api/                # 路由层：documents / chat / agent / memory / models
-│   │   ├── core/               # 核心能力
-│   │   │   ├── llm/            # LLM 抽象、各提供商、工厂、提示模板
-│   │   │   ├── rag/            # 加载/分块/嵌入/向量库/检索器
-│   │   │   ├── agent/          # 工具/规划/执行/反思
-│   │   │   └── memory/         # SQLite 存储 + 记忆管理器
-│   │   ├── services/          # 服务编排层（依赖容器 + 业务服务）
-│   │   ├── models/            # Pydantic 请求/响应 Schema
-│   │   └── utils/             # 日志、异常、解析工具
-│   ├── tests/                 # pytest 测试
+│   │   ├── api/industrial.py        # 工业 MACC API
+│   │   ├── industrial/              # 工业演示域
+│   │   │   ├── workflow.py          # LangGraph 编排执行引擎
+│   │   │   ├── vector.py            # numpy / Chroma / Milvus 适配层
+│   │   │   ├── mqtt_bus.py          # MQTT / 模拟数据总线
+│   │   │   ├── service.py           # 种子数据、聚合、RAG、场景运行
+│   │   │   └── store.py             # SQLite Repository
+│   │   ├── core/                    # 原 RAG / Agent / Memory / Graph 核心
+│   │   └── services/                # 依赖容器与服务编排
+│   ├── tests/                       # pytest，全离线
 │   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .env.example
-├── frontend/                  # React + Vite + TS 前端
-│   ├── src/
-│   │   ├── App.tsx            # 根组件（导航、模型选择、健康状态）
-│   │   ├── api/client.ts      # REST 客户端 + SSE 流式
-│   │   ├── components/        # Chat/Documents/Agent/Memory/Prompt 面板
-│   │   └── types.ts           # 与后端对齐的 TS 类型
+│   ├── requirements-vector.txt      # 可选 Chroma / Milvus Lite
+│   └── Dockerfile
+├── frontend-uniapp/                 # Vue3 + uni-app 工业多端 Demo
+│   ├── src/pages/dashboard/         # 数据大屏
+│   ├── src/pages/admin/             # 管理后台
+│   ├── src/pages/agent/             # Agent 编排
+│   ├── src/pages/knowledge/         # RAG/Prompt 调试
+│   ├── src/pages/mobile/            # 移动巡检
 │   ├── Dockerfile
 │   └── nginx.conf
-├── docs/                      # 架构 / API / 部署文档
-└── docker-compose.yml         # 一键编排
+├── frontend/                        # 原 React RAG 工作台
+├── docs/
+│   ├── macc-industrial-demo.md      # MACC Demo 完整指南
+│   ├── architecture.md
+│   ├── api.md
+│   └── deployment.md
+├── scripts/
+│   ├── start-demo.bat               # Windows 一键启动
+│   └── start-demo.sh                # macOS/Linux 一键启动
+└── docker-compose.yml
 ```
 
 ---
 
-## 💡 设计亮点
+## 原 RAG 平台能力
 
-- **依赖倒置与组合根**：所有子系统在 `services/container.py` 统一装配，路由通过依赖注入获取，便于测试与替换实现。
-- **离线可演示**：`MockEmbedder`（哈希词袋 + L2 归一化）+ 本地 numpy 向量库让整条 RAG 链路在零依赖、零密钥下也能真实运行；对话/Agent 填入 DeepSeek 或 MiMo 密钥即可启用。
-- **嵌入与向量库解耦**：自行计算嵌入并向本地向量库写入预计算向量，可自由切换嵌入实现。
-- **健壮性**：LLM 输出 JSON 的容错解析、Agent 规划失败的兜底计划、计算器工具的字符白名单防注入、全局异常处理器。
-- **完整中文注释**：所有模块均含函数说明、参数、返回值与关键逻辑解释。
+本项目仍保留原有生产级 RAG 知识库能力：
+
+- 多格式文档上传、解析、分块、向量化与删除
+- 向量稠密检索 + BM25 稀疏检索 + RRF 融合
+- 两阶段重排与 CRAG 纠正性检索
+- DeepSeek / 小米 MiMo OpenAI 兼容模型接入
+- ReAct Agent 工具调用、规划、执行、反思
+- 多轮上下文记忆、长期记忆与 TTL 清理
+- 知识图谱抽取与 GraphRAG 图增强检索
+- RAGAS 风格质量评估与 Web 端密钥脱敏配置
+
+相关文档：
+
+- [架构设计](./docs/architecture.md)
+- [API 文档](./docs/api.md)
+- [部署指南](./docs/deployment.md)
+- [系统深剖](./docs/system-overview.md)
 
 ---
 
-## 📄 许可 · License
+## English Introduction
+
+A runnable full-stack portfolio project for an **AI Agent Application Engineer** role. It extends an existing production-style RAG knowledge base into an **industrial MACC multi-agent platform** with:
+
+- Vue3 + uni-app multi-terminal pages: data-control dashboard, admin console, Agent orchestration, RAG debugger and mobile inspection
+- FastAPI + SQLite CRUD for devices, telemetry, work orders, knowledge docs, scenarios and runs
+- Real LangGraph `StateGraph` orchestration with database-configured nodes, edges, conditional routing and node-level traces
+- Unified vector adapter for numpy, Chroma and Milvus Lite / Milvus Server
+- RAG retrieval and prompt-injection debugging with hits, scores, backend fallback and final prompt visibility
+- MQTT / simulated industrial data bus plus standard REST ingestion
+- Offline deterministic mock mode, optional real LLM keys, Docker Compose and one-command startup scripts
+
+See [`docs/macc-industrial-demo.md`](./docs/macc-industrial-demo.md) for screenshots, API examples and verification commands.
+
+---
+
+## License
 
 本项目基于 [MIT License](./LICENSE) 开源，可自由使用、修改与商用，保留版权声明即可。
-
-_Licensed under the [MIT License](./LICENSE) — free to use, modify and distribute with attribution._

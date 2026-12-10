@@ -212,6 +212,100 @@ SSE 流式对话。请求体同上，响应 `Content-Type: text/event-stream`。
 
 ---
 
+## 工业 MACC 多智能体演示域
+
+完整联调说明见 [`macc-industrial-demo.md`](./macc-industrial-demo.md)。所有接口前缀为 `/api/industrial`。
+
+### 能力映射与数据大屏
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/capabilities` | 岗位技术栈能力映射与对应 API |
+| `GET` | `/overview` | 大屏聚合数据：设备 KPI、趋势、产线、事件、工单、向量/MQTT 状态 |
+| `GET` | `/events?limit=50&source=api` | 数据总线事件，可按来源过滤 |
+
+### 设备 / 遥测 / MQTT / REST 报数
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET/POST` | `/devices` | 设备列表 / 创建设备 |
+| `GET/PUT/DELETE` | `/devices/{device_id}` | 设备详情 / 更新 / 删除 |
+| `GET/POST` | `/devices/{device_id}/telemetry` | 设备遥测历史 / 上报遥测 |
+| `GET` | `/mqtt/status` | MQTT 桥接状态 |
+| `POST` | `/mqtt/publish` | 发布 MQTT 或模拟总线消息 |
+| `POST` | `/mqtt/simulate` | 生成一轮高保真模拟遥测 |
+| `POST` | `/integrations/http-report` | MES/SCADA/ERP 标准 REST 报数进入数据总线 |
+
+REST 报数请求示例：
+
+```json
+{
+  "source": "MES-DEMO",
+  "payload": {
+    "device_id": "dev-3603cc159e",
+    "metrics": { "temperature": 81.5, "vibration": 3.6 },
+    "units": { "temperature": "°C", "vibration": "mm/s" }
+  }
+}
+```
+
+### 工单 / 知识库 / 向量检索
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET/POST` | `/work-orders` | 工单列表 / 创建 |
+| `GET/PUT/DELETE` | `/work-orders/{order_id}` | 工单详情 / 更新 / 删除 |
+| `GET` | `/vector-status` | numpy/Chroma/Milvus 可用性与索引数量 |
+| `GET/POST` | `/knowledge-docs` | 工业知识列表 / 创建 |
+| `GET/PUT/DELETE` | `/knowledge-docs/{doc_id}` | 工业知识详情 / 更新 / 删除 |
+| `POST` | `/knowledge-docs/reindex` | 重建向量索引 |
+| `POST` | `/rag/query` | RAG 检索与 Prompt 注入调试 |
+
+`/rag/query` 响应包含最终注入 Prompt：
+
+```json
+{
+  "query": "空压机排气温度高应该怎么排查？",
+  "answer": "……",
+  "prompt": "你是工业数字化智能体……",
+  "hits": [
+    { "doc_id": "kd-…", "title": "空压机排气高温与压力波动排查规范", "score": 0.386, "backend": "chroma" }
+  ],
+  "backend": "chroma",
+  "fallback_used": false,
+  "llm_mode": "offline_mock"
+}
+```
+
+`use_real_llm` 默认为 `true`：检测到 DeepSeek/MiMo 密钥时使用真实模型生成；未配置或调用失败会自动降级为 `offline_mock`，保证离线演示不中断。
+
+### MACC / LangGraph 场景
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET/POST` | `/scenarios` | 场景列表 / 创建 |
+| `GET/PUT/DELETE` | `/scenarios/{scenario_id}` | 场景详情 / 更新 / 删除 |
+| `POST` | `/scenarios/{scenario_id}/run` | 运行场景并返回节点级 trace |
+| `GET` | `/runs` | 运行记录列表 |
+| `GET` | `/runs/{run_id}` | 运行详情 |
+
+运行请求示例：
+
+```json
+{
+  "input": {
+    "device_id": "dev-3603cc159e",
+    "device_name": "CNC-01 五轴加工中心",
+    "metric": "temperature",
+    "value": 86,
+    "alarm": "主轴温度连续越限",
+    "query": "CNC 主轴温度异常怎么办"
+  }
+}
+```
+
+---
+
 ## 使用示例（curl）
 
 ```bash
