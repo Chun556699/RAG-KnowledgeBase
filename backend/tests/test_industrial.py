@@ -172,6 +172,90 @@ def test_workflow_high_risk_branch(industrial_store, vector_router):
     assert industrial_store.list_work_orders()
 
 
+def test_workflow_multiple_condition_nodes_keep_independent_branch_mappings(industrial_store, vector_router):
+    """多个条件节点串联时，每个节点都使用自己的分支映射。"""
+    mqtt = MQTTBridge(
+        store=industrial_store,
+        enabled=False,
+        host="localhost",
+        port=1883,
+        topic_prefix="factory",
+        client_id="test",
+    )
+    engine = WorkflowEngine(
+        store=industrial_store,
+        vector_store=vector_router,
+        mqtt_publish=lambda topic, payload: mqtt.publish(topic, payload),
+    )
+    scenario = {
+        "id": "sc-two-conditions",
+        "name": "双条件路由",
+        "nodes": [
+            {"id": "trigger", "type": "trigger", "name": "触发", "config": {}},
+            {"id": "cond1", "type": "condition", "name": "条件一", "config": {"field": "input.value", "operator": "gte", "value": 75, "true_branch": "first", "false_branch": "other"}},
+            {"id": "cond2", "type": "condition", "name": "条件二", "config": {"field": "input.value", "operator": "gte", "value": 80, "true_branch": "second", "false_branch": "other"}},
+            {"id": "wrong_first", "type": "action", "name": "错误默认一", "config": {"action": "notify"}},
+            {"id": "wrong_second", "type": "action", "name": "错误默认二", "config": {"action": "notify"}},
+            {"id": "finish", "type": "end", "name": "结束", "config": {}},
+        ],
+        "edges": [
+            {"source": "trigger", "target": "cond1"},
+            {"source": "cond1", "target": "cond2", "condition": "first"},
+            {"source": "cond1", "target": "wrong_first"},
+            {"source": "cond2", "target": "finish", "condition": "second"},
+            {"source": "cond2", "target": "wrong_second"},
+            {"source": "wrong_first", "target": "finish"},
+            {"source": "wrong_second", "target": "finish"},
+        ],
+    }
+
+    result = engine.run(scenario, {"value": 88, "device_name": "测试设备"})
+
+    assert result["status"] == "success"
+    node_ids = [item["node_id"] for item in result["trace"]]
+    assert "cond2" in node_ids
+    assert "finish" in node_ids
+    assert "wrong_first" not in node_ids
+    assert "wrong_second" not in node_ids
+
+
+def test_workflow_graph_failure_does_not_execute_side_effect_nodes(industrial_store, vector_router, monkeypatch):
+    """图编译/执行失败时不会退化执行条件外的工单、MQTT 等副作用节点。"""
+    mqtt = MQTTBridge(
+        store=industrial_store,
+        enabled=False,
+        host="localhost",
+        port=1883,
+        topic_prefix="factory",
+        client_id="test",
+    )
+    engine = WorkflowEngine(
+        store=industrial_store,
+        vector_store=vector_router,
+        mqtt_publish=lambda topic, payload: mqtt.publish(topic, payload),
+    )
+
+    def broken_compile(nodes, edges):
+        raise RuntimeError("broken graph")
+
+    monkeypatch.setattr(engine, "_compile_graph", broken_compile)
+    scenario = {
+        "id": "sc-broken",
+        "name": "失败保护",
+        "nodes": [
+            {"id": "trigger", "type": "trigger", "name": "触发", "config": {}},
+            {"id": "order", "type": "action", "name": "工单", "config": {"action": "create_work_order"}},
+        ],
+        "edges": [{"source": "trigger", "target": "order"}],
+    }
+
+    result = engine.run(scenario, {"device_name": "测试设备", "value": 90})
+
+    assert result["status"] == "failed"
+    assert result["trace"][0]["node_id"] == "__graph__"
+    assert industrial_store.list_work_orders() == []
+
+
 def test_industrial_service_seed_overview_and_rag(tmp_path, vector_router):
     """服务端到端种子数据、RAG 与聚合大屏离线可用。"""
     store = IndustrialStore(str(tmp_path / "service.db"))

@@ -355,8 +355,24 @@ class WorkflowEngine:
             graph = self._compile_graph(nodes, edges)
             final_state = graph.invoke(initial)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("LangGraph 动态编译/执行失败，降级顺序执行: %s", exc)
-            final_state = self._run_sequential(nodes, initial)
+            # 图编译/图执行失败时不能退化为“按列表全量执行”：那会绕过条件分支，
+            # 并可能重复已经完成的工单、MQTT、HTTP 等副作用动作。
+            logger.warning("LangGraph 动态编译/执行失败: %s", exc)
+            return {
+                "status": "failed",
+                "output": {"error": f"LangGraph 动态编译/执行失败: {exc}"},
+                "trace": [
+                    {
+                        "node_id": "__graph__",
+                        "node_name": "LangGraph 编译/执行",
+                        "node_type": "graph",
+                        "status": "failed",
+                        "input": {"node_count": len(nodes), "edge_count": len(edges)},
+                        "output": {"error": str(exc)},
+                        "duration_ms": 0.0,
+                    }
+                ],
+            }
 
         trace = list(final_state.get("trace", []))
         status = "success" if trace and all(t.get("status") == "success" for t in trace) else "failed"
@@ -404,11 +420,14 @@ class WorkflowEngine:
                 }
                 mapping.setdefault("default", default_target)
 
-                def route(state: WorkflowState) -> str:
-                    branch = str(state.get("branch") or "default")
-                    return branch if branch in mapping else "default"
+                def make_route(branch_mapping: Dict[str, str]) -> Callable[[WorkflowState], str]:
+                    def route(state: WorkflowState) -> str:
+                        branch = str(state.get("branch") or "default")
+                        return branch if branch in branch_mapping else "default"
 
-                graph.add_conditional_edges(node_id, route, mapping)
+                    return route
+
+                graph.add_conditional_edges(node_id, make_route(mapping), mapping)
             else:
                 # Demo 编排默认单路串联；多出口时保留第一条并在轨迹中可审计。
                 graph.add_edge(node_id, str(node_edges[0]["target"]))
@@ -421,22 +440,6 @@ class WorkflowEngine:
             if node.get("type") == "trigger":
                 return str(node["id"])
         return str(nodes[0]["id"])
-
-    def _run_sequential(self, nodes: List[Dict[str, Any]], initial: WorkflowState) -> WorkflowState:
-        """降级顺序执行（不使用图路由），保证界面可诊断。"""
-        state = dict(initial)
-        for node in nodes:
-            result = self._execute_node(node, state)  # type: ignore[arg-type]
-            for key, value in result.items():
-                if key == "trace":
-                    state.setdefault("trace", []).extend(value)
-                elif key == "context":
-                    state["context"] = value
-                elif key == "output":
-                    state["output"] = value
-                else:
-                    state[key] = value
-        return state  # type: ignore[return-value]
 
     # ------------------------------------------------------------------
     # 业务辅助
