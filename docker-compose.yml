@@ -15,6 +15,8 @@ services:
       # 仅保留 DeepSeek 与小米 MiMo（均兼容 OpenAI 协议）。
       # 填入对应 API Key 后即可在前端运行时切换模型。
       APP_ENV: production
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:5174,http://localhost:3000}
+      INDUSTRIAL_HTTP_ALLOW_PRIVATE_CALLBACKS: ${INDUSTRIAL_HTTP_ALLOW_PRIVATE_CALLBACKS:-false}
       DEFAULT_LLM_PROVIDER: ${DEFAULT_LLM_PROVIDER:-deepseek}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       MIMO_API_KEY: ${MIMO_API_KEY:-}
