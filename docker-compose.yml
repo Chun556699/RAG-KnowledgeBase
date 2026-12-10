@@ -1,7 +1,7 @@
 # ============================================================
 # Docker Compose - AI 知识库产品一键编排
 # 启动：docker compose up -d --build
-# 访问：http://localhost（前端），后端文档 http://localhost:8000/docs
+# 访问：http://localhost:8080（MACC 工业智能体 Demo），http://localhost（原 RAG 前端），后端文档 http://localhost:8000/docs
 # ============================================================
 services:
   # ---------- 后端服务 ----------
@@ -24,6 +24,16 @@ services:
       VECTOR_STORE_PATH: /app/data/vectorstore.json
       MEMORY_DB_PATH: /app/data/memory.db
       UPLOAD_DIR: /app/data/uploads
+      # 工业 MACC Demo 数据/向量索引持久化；镜像默认可用 Chroma，未安装可选依赖时自动降级 numpy
+      INDUSTRIAL_DB_PATH: /app/data/industrial.db
+      INDUSTRIAL_VECTOR_BACKEND: ${INDUSTRIAL_VECTOR_BACKEND:-auto}
+      INDUSTRIAL_VECTOR_PATH: /app/data/industrial_vectors.json
+      INDUSTRIAL_CHROMA_PATH: /app/data/chroma
+      INDUSTRIAL_MILVUS_URI: /app/data/milvus_lite.db
+      MQTT_ENABLED: ${MQTT_ENABLED:-false}
+      MQTT_HOST: ${MQTT_HOST:-localhost}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-factory}
     volumes:
       # 持久化向量库 / 记忆库 / 文档元数据，容器重建不丢数据
       - backend_data:/app/data
@@ -45,6 +55,19 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ---------- MACC 工业智能体 UniApp/Vue H5 演示端 ----------
+  macc-uniapp:
+    build:
+      context: ./frontend-uniapp
+      dockerfile: Dockerfile
+    container_name: macc-industrial-uniapp
+    restart: unless-stopped
+    ports:
+      - "8080:80"
     depends_on:
       backend:
         condition: service_healthy

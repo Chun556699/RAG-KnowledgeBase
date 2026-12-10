@@ -29,7 +29,14 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
     log_level: str = "INFO"
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins: str = "http://localhost:5173,http://localhost:5174,http://localhost:3000"
+    # 工业边缘/移动端常通过局域网 IP 访问 H5；仅放行本机与私有网段，公共域名仍需显式写入 cors_origins。
+    cors_origin_regex: str = (
+        r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|"
+        r"10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+        r"172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|"
+        r"192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$"
+    )
 
     # ---------- LLM ----------
     # 仅保留 DeepSeek 与小米 MiMo 两个提供商，二者均兼容 OpenAI Chat Completions 协议。
@@ -124,6 +131,25 @@ class Settings(BaseSettings):
     # DocumentService 中启用校验，生产环境还需相应调整 Nginx client_max_body_size）。
     upload_dir: str = "./data/uploads"
 
+    # ---------- 工业 MACC 演示域 ----------
+    # 设备/工单/场景/运行记录 SQLite 数据库。
+    industrial_db_path: str = "./data/industrial.db"
+    # 工业知识向量后端：auto / numpy / chroma / milvus。
+    # auto 优先尝试 Chroma，其次 Milvus Lite；可选依赖未安装时自动降级 numpy，保证离线可运行。
+    industrial_vector_backend: str = "auto"
+    industrial_vector_path: str = "./data/industrial_vectors.json"
+    industrial_chroma_path: str = "./data/chroma"
+    industrial_milvus_uri: str = "./data/milvus_lite.db"
+
+    # ---------- MQTT / 工业数据总线 ----------
+    # 默认 false：使用内置模拟总线，无需外部 broker 即可演示发布订阅、遥测入库与大屏联动。
+    # 设 true 后通过 aiomqtt 连接真实 broker；连接失败不会阻塞 API，会在状态中暴露 last_error。
+    mqtt_enabled: bool = False
+    mqtt_host: str = "localhost"
+    mqtt_port: int = 1883
+    mqtt_topic_prefix: str = "factory"
+    mqtt_client_id: str = "rag-industrial-demo"
+
     @field_validator("cors_origins")
     @classmethod
     def _strip_origins(cls, v: str) -> str:
@@ -143,6 +169,9 @@ class Settings(BaseSettings):
             str(Path(self.memory_db_path).parent),
             str(Path(self.graph_store_path).parent),
             str(Path(self.runtime_config_path).parent),
+            str(Path(self.industrial_db_path).parent),
+            str(Path(self.industrial_vector_path).parent),
+            self.industrial_chroma_path,
         ):
             Path(path).mkdir(parents=True, exist_ok=True)
 

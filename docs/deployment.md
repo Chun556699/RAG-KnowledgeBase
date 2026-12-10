@@ -1,6 +1,6 @@
 # 部署指南
 
-本文档介绍在**本地开发环境**与**云服务器**上部署 AI 知识库平台的方法。
+本文档介绍在**本地开发环境**与**云服务器**上部署 AI 知识库平台与 MACC 工业多智能体 Demo 的方法。
 
 ---
 
@@ -9,7 +9,7 @@
 | 场景 | 依赖 |
 | --- | --- |
 | Docker 部署（推荐） | Docker 20.10+ 与 Docker Compose v2 |
-| 本地开发 | Python 3.11+、Node.js 18+ |
+| 本地开发 | Python 3.10+、Node.js 22.12+ |
 
 ---
 
@@ -23,14 +23,16 @@
 docker compose up -d --build
 ```
 
-Compose 会构建并启动两个服务：
+Compose 会构建并启动三个服务：
 
-- **backend**（`aikb-backend`）：FastAPI，暴露 `8000` 端口，数据持久化到命名卷 `backend_data`（挂载到容器 `/app/data`）。
-- **frontend**（`aikb-frontend`）：Nginx 托管前端静态资源并将 `/api` 反向代理到 backend，暴露 `80` 端口。前端在 backend 健康后才启动（`depends_on: condition: service_healthy`）。
+- **backend**（`aikb-backend`）：FastAPI，暴露 `8000` 端口，数据持久化到命名卷 `backend_data`（挂载到容器 `/app/data`）。镜像默认包含 Chroma/Milvus Lite 可选依赖。
+- **frontend**（`aikb-frontend`）：原 React RAG 工作台，Nginx 托管静态资源并将 `/api` 反向代理到 backend，暴露 `80` 端口。
+- **macc-uniapp**（`macc-industrial-uniapp`）：MACC 工业多智能体 UniApp/Vue H5 演示端，暴露 `8080` 端口。前端在 backend 健康后才启动（`depends_on: condition: service_healthy`）。
 
 ### 2.2 访问
 
-- 前端：<http://localhost>
+- MACC 工业智能体 Demo：<http://localhost:8080>
+- 原 RAG React 前端：<http://localhost>
 - 后端 API 文档：<http://localhost:8000/docs>
 
 ### 2.3 常用命令
@@ -82,21 +84,35 @@ uvicorn app.main:app --reload --port 8000
 
 数据默认写入 `backend/data/`（本地向量库 vectorstore.json、SQLite、上传文件）。首次启动会自动创建目录。
 
-### 3.2 前端
+### 3.2 MACC UniApp/Vue 前端（岗位 Demo）
+
+```bash
+cd frontend-uniapp
+npm ci
+npm run dev:h5     # 开发服务器 http://localhost:5173/#/
+```
+
+开发模式默认请求 `http://localhost:8000`；生产构建在非 Vite 端口访问时默认走同源 `/api`，可由 `VITE_API_BASE` 覆盖。
+
+### 3.3 原 React 前端（可选）
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev        # 开发服务器 http://localhost:5173
 ```
 
 Vite 通过 `vite.config.ts` 中的代理把 `/api` 转发到 `http://localhost:8000`。若后端不在默认地址，可设置环境变量 `VITE_API_TARGET`。
 
-### 3.3 前端生产构建
+### 3.4 前端生产构建
 
 ```bash
-cd frontend
-npm run build      # 产物输出到 dist/
+cd frontend-uniapp
+npm run type-check
+npm run build:h5   # MACC Demo，产物输出到 dist/build/h5
+
+cd ../frontend
+npm run build      # 原 React 工作台，产物输出到 dist/
 npm run preview    # 本地预览生产包
 ```
 
@@ -108,7 +124,7 @@ npm run preview    # 本地预览生产包
 
 ```bash
 # 1. 拉取代码
-git clone <your-repo-url> && cd our-project
+git clone <your-repo-url> && cd RAG-KnowledgeBase
 
 # 2.（可选）配置模型密钥（对话/Agent 所需；嵌入与检索离线可用）
 echo "DEFAULT_LLM_PROVIDER=deepseek" >> .env
@@ -117,7 +133,7 @@ echo "DEEPSEEK_API_KEY=sk-xxxxxxxx" >> .env
 # 3. 启动
 docker compose up -d --build
 
-# 4. 开放安全组/防火墙端口 80（前端）和 8000（如需直接访问 API 文档）
+# 4. 开放安全组/防火墙端口 8080（MACC Demo）、80（原前端）和 8000（如需直接访问 API 文档）
 ```
 
 ### 4.1 建议的生产加固
@@ -146,7 +162,13 @@ docker compose up -d --build
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `50` | 分块参数 |
 | `RETRIEVAL_TOP_K` | `4` | 默认检索片段数 |
 | `MEMORY_TTL_DAYS` | `30` | 长期记忆默认存活天数 |
-| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | 允许跨域来源（逗号分隔） |
+| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:5174,http://localhost:3000` | 允许跨域来源（逗号分隔） |
+| `INDUSTRIAL_VECTOR_BACKEND` | `auto` | 工业知识向量后端：auto/numpy/chroma/milvus |
+| `INDUSTRIAL_DB_PATH` | `./data/industrial.db` | 工业设备/工单/场景/运行记录 SQLite 路径 |
+| `INDUSTRIAL_CHROMA_PATH` | `./data/chroma` | Chroma 持久化目录 |
+| `INDUSTRIAL_MILVUS_URI` | `./data/milvus_lite.db` | Milvus Lite 文件或生产 Milvus URI |
+| `MQTT_ENABLED` | `false` | 是否连接真实 MQTT broker；false 使用内置模拟总线 |
+| `MQTT_HOST` / `MQTT_PORT` | `localhost` / `1883` | MQTT broker 地址 |
 
 ---
 
@@ -158,3 +180,5 @@ docker compose up -d --build
 | 流式对话无增量输出 | 反向代理未关闭缓冲；确认 `nginx.conf` 的 `proxy_buffering off` |
 | 上传报「不支持的文件格式」 | 仅支持 .pdf/.docx/.txt/.md/.markdown |
 | 对话报密钥错误或不可用 | 检查 `.env` 中 `DEEPSEEK_API_KEY` / `MIMO_API_KEY` 是否填写并已重启后端 |
+| `vector-status` 显示 numpy | 可选依赖未安装；执行 `pip install -r backend/requirements-vector.txt` 或使用 Docker 镜像 |
+| Windows 安装 milvus-lite 失败 | Windows 原生支持有限；建议使用 Docker，或仅使用 numpy/Chroma |

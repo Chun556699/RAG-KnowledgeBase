@@ -7,7 +7,7 @@ uvicorn[standard]==0.30.6
 python-multipart==0.0.9          # 处理 multipart/form-data 文件上传
 
 # 配置与数据校验
-pydantic==2.9.2
+pydantic==2.14.4
 pydantic-settings==2.5.2
 
 # 向量数据库（本地轻量向量库，基于 numpy 实现，零外部服务依赖）
@@ -23,9 +23,19 @@ openai==1.51.0
 # HTTP 客户端
 httpx==0.27.2
 
+# Agent 工作流编排（LangGraph StateGraph：状态 / 节点 / 边 / 条件路由）
+langgraph==0.6.11
+
+# MQTT 异步客户端（工业数据总线真实桥接；默认可离线使用内置模拟总线）
+aiomqtt==2.5.1
+
 # 工具库
 tenacity==9.0.0                   # 重试机制
 numpy>=2.1.0                      # 向量运算（Mock 嵌入 + 本地向量库）
+
+# 可选工业向量数据库（默认不强制安装，保持 Demo 低开销）：
+#   pip install -r requirements-vector.txt
+# 安装后 auto 会优先使用 Chroma；也可设置 INDUSTRIAL_VECTOR_BACKEND=milvus 验证 Milvus Lite。
 
 # 测试
 pytest==8.3.3
