@@ -8,11 +8,14 @@ HTTP 回调、MQTT 下发。节点配置来自数据库，体现低代码场景�
 
 from __future__ import annotations
 
+import ipaddress
 import operator
 import re
+import socket
 import time
 from collections import defaultdict
 from typing import Annotated, Any, Callable, Dict, List, Optional, TypedDict
+from urllib.parse import urlparse
 
 import httpx
 from langgraph.graph import END, StateGraph
@@ -73,6 +76,38 @@ def render_template(template: str, state: WorkflowState) -> str:
     return re.sub(r"\{\{\s*([^}]+)\s*\}\}", repl, template)
 
 
+def _validate_http_callback_url(url: str, *, allow_private: bool) -> None:
+    """校验真实 HTTP 回调地址，默认阻断 SSRF 常见的环回/内网目标。"""
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("HTTP 回调必须使用合法的 http/https URL")
+    if allow_private:
+        return
+
+    hostname = parsed.hostname.strip("[]")
+    try:
+        addresses = {ipaddress.ip_address(hostname)}
+    except ValueError:
+        try:
+            infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise ValueError(f"HTTP 回调主机无法解析: {hostname}") from exc
+        addresses = {ipaddress.ip_address(info[4][0]) for info in infos}
+
+    if not addresses:
+        raise ValueError(f"HTTP 回调主机无法解析: {hostname}")
+    for address in addresses:
+        if (
+            address.is_private
+            or address.is_loopback
+            or address.is_link_local
+            or address.is_multicast
+            or address.is_reserved
+            or address.is_unspecified
+        ):
+            raise ValueError("HTTP 回调目标位于环回/内网/保留地址，默认已阻断；确需内网联调请显式开启配置")
+
+
 class WorkflowEngine:
     """MACC 场景执行引擎。"""
 
@@ -85,6 +120,7 @@ class WorkflowEngine:
         llm_complete: Optional[Callable[[str], str]] = None,
         llm_ready: Optional[Callable[[], bool]] = None,
         sync_vector_backend: Optional[Callable[[Optional[str]], None]] = None,
+        allow_private_callback_urls: bool = False,
     ) -> None:
         """
         Args:
@@ -94,6 +130,7 @@ class WorkflowEngine:
             llm_complete: 可选真实 LLM 同步调用回调；为空或失败时使用离线确定性生成。
             llm_ready: 可选真实 LLM 凭据可用性检测，避免无密钥时每条链路都产生无效调用。
             sync_vector_backend: 检索前按需同步指定向量后端的回调，保证切换 Chroma/Milvus 不返回空结果。
+            allow_private_callback_urls: 是否显式允许真实 HTTP 回调访问环回/内网地址；默认禁止以降低 SSRF 风险。
         """
         self.store = store
         self.vector_store = vector_store
@@ -101,6 +138,7 @@ class WorkflowEngine:
         self.llm_complete = llm_complete
         self.llm_ready = llm_ready or (lambda: True)
         self.sync_vector_backend = sync_vector_backend
+        self.allow_private_callback_urls = allow_private_callback_urls
 
     # ------------------------------------------------------------------
     # 节点执行
@@ -253,6 +291,7 @@ class WorkflowEngine:
                 payload = {"mocked": True, "method": method, "url": url or "未配置", "body_preview_keys": sorted(body.keys())}
             else:
                 timeout = float(config.get("timeout", 5))
+                _validate_http_callback_url(url, allow_private=self.allow_private_callback_urls)
                 with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                     resp = client.request(method, url, json=body)
                 payload = {"mocked": False, "status_code": resp.status_code, "response_preview": resp.text[:500]}

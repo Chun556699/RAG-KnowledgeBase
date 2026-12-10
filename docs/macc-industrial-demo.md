@@ -137,7 +137,7 @@ cd RAG-KnowledgeBase
 
 ### 4.3 小程序 / 局域网多端联调
 
-H5 开发模式会按当前访问主机推导后端地址，后端默认放行本机与私有网段 CORS，因此手机/平板可直接访问 `http://电脑局域网IP:5173/#/` 联调。微信小程序等无 `window` 环境编译时需要显式指定后端：
+H5 开发模式会按当前访问主机推导后端地址，后端在 `APP_ENV=development` 时放行本机与私有网段 CORS，因此手机/平板可直接访问 `http://电脑局域网IP:5173/#/` 联调；生产模式只信任显式配置的 `CORS_ORIGINS`。微信小程序等无 `window` 环境编译时需要显式指定后端：
 
 ```bash
 cd frontend-uniapp
@@ -227,6 +227,14 @@ MQTT_TOPIC_PREFIX=factory
 ```
 
 即使 broker 不可用，API 也不会阻塞；状态会通过 `/api/industrial/mqtt/status` 暴露，同时保留本地模拟总线事件。
+
+### 5.4 真实 HTTP 回调安全边界
+
+场景中的 HTTP 节点默认 `mock=true`，不会发出外部请求。把它改成 `mock=false` 后会进行真实回调；默认仅允许公网 `http/https` 目标，并阻断环回、内网、链路本地和保留地址，避免演示平台被用作 SSRF 跳板。确需回调本机或内网 MES/SCADA 测试服务时，显式配置：
+
+```ini
+INDUSTRIAL_HTTP_ALLOW_PRIVATE_CALLBACKS=true
+```
 
 ## 6. API 联调示例
 

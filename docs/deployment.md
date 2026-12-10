@@ -139,7 +139,7 @@ docker compose up -d --build
 ### 4.1 建议的生产加固
 
 - **HTTPS**：在 `frontend` 容器前再挂一层反向代理（如 Caddy / Traefik / 云厂商 LB）终止 TLS，或在 `nginx.conf` 中配置证书。
-- **CORS**：生产下前端与 API 同源（都经 Nginx），默认无需放宽；如分域部署，设置后端 `CORS_ORIGINS` 环境变量为前端域名。
+- **CORS**：生产下前端与 API 同源（都经 Nginx），默认无需放宽；`APP_ENV=production` 会自动关闭局域网私有 Origin regex，只信任显式设置的 `CORS_ORIGINS`。
 - **数据备份**：定期备份 `backend_data` 卷（含向量库与记忆库）。
 - **资源限制**：在 compose 中为服务添加 `deploy.resources.limits` 约束内存/CPU。
 - **仅内网暴露 API**：如不需外部直连后端，可移除 `backend` 的 `ports` 映射，仅通过前端 Nginx 访问。
@@ -169,6 +169,7 @@ docker compose up -d --build
 | `INDUSTRIAL_MILVUS_URI` | `./data/milvus_lite.db` | Milvus Lite 文件或生产 Milvus URI |
 | `MQTT_ENABLED` | `false` | 是否连接真实 MQTT broker；false 使用内置模拟总线 |
 | `MQTT_HOST` / `MQTT_PORT` | `localhost` / `1883` | MQTT broker 地址 |
+| `INDUSTRIAL_HTTP_ALLOW_PRIVATE_CALLBACKS` | `false` | 是否允许真实 HTTP 回调访问环回/内网地址；默认 false 以降低 SSRF 风险 |
 
 ---
 

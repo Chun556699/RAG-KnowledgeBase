@@ -7,7 +7,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -149,6 +149,9 @@ class Settings(BaseSettings):
     mqtt_port: int = 1883
     mqtt_topic_prefix: str = "factory"
     mqtt_client_id: str = "rag-industrial-demo"
+    # 真实 HTTP 回调默认禁止访问环回/内网/链路本地地址，防止演示平台被用作 SSRF 跳板。
+    # 仅在确实需要回调本机或内网 MES/SCADA 时显式设为 true。
+    industrial_http_allow_private_callbacks: bool = False
 
     @field_validator("cors_origins")
     @classmethod
@@ -160,6 +163,13 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> List[str]:
         """将逗号分隔的跨域字符串解析为列表。"""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def effective_cors_origin_regex(self) -> Optional[str]:
+        """开发模式允许局域网联调；生产模式只信任显式 cors_origins。"""
+        if self.app_env.lower() in {"production", "prod"}:
+            return None
+        return self.cors_origin_regex
 
     def ensure_directories(self) -> None:
         """确保所有持久化目录存在（首次启动时自动创建）。"""

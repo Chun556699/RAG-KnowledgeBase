@@ -15,7 +15,7 @@ from app.industrial.schemas import DeviceUpdate, KnowledgeDocUpdate, ScenarioUpd
 from app.industrial.service import IndustrialService
 from app.industrial.store import IndustrialStore
 from app.industrial.vector import ChromaVectorBackend, MilvusVectorBackend, NumpyVectorBackend, VectorStoreRouter
-from app.industrial.workflow import WorkflowEngine
+from app.industrial.workflow import WorkflowEngine, _validate_http_callback_url
 
 
 @pytest.fixture()
@@ -49,6 +49,22 @@ def test_partial_update_schemas_reject_blank_required_text():
     ):
         with pytest.raises(ValidationError):
             schema(**{field: ""})
+
+
+def test_production_cors_disables_private_origin_regex():
+    """生产环境只信任显式 CORS_ORIGINS；开发模式保留局域网联调便利。"""
+    assert Settings(app_env="development").effective_cors_origin_regex
+    assert Settings(app_env="production").effective_cors_origin_regex is None
+
+
+def test_http_callback_validation_blocks_private_targets_by_default():
+    """真实 HTTP 回调默认阻断环回/内网地址，显式配置后才允许内网联调。"""
+    for url in ("http://127.0.0.1:9000/hook", "http://192.168.1.10/hook", "http://localhost/hook"):
+        with pytest.raises(ValueError):
+            _validate_http_callback_url(url, allow_private=False)
+
+    _validate_http_callback_url("http://8.8.8.8/hook", allow_private=False)
+    _validate_http_callback_url("http://127.0.0.1:9000/hook", allow_private=True)
 
 
 def test_industrial_store_crud(industrial_store):

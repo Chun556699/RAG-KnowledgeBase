@@ -51,6 +51,7 @@ class IndustrialService:
             llm_complete=self._llm_complete_sync,
             llm_ready=self._llm_ready,
             sync_vector_backend=self._ensure_backend_synced,
+            allow_private_callback_urls=settings.industrial_http_allow_private_callbacks,
         )
         self.seed_if_empty()
         self._ensure_vector_index_fresh()
