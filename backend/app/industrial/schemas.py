@@ -34,7 +34,7 @@ class DeviceCreate(DeviceBase):
 class DeviceUpdate(BaseModel):
     """更新设备请求（局部字段）。"""
 
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=1)
     type: Optional[str] = None
     line: Optional[str] = None
     location: Optional[str] = None
@@ -128,7 +128,7 @@ class WorkOrderCreate(WorkOrderBase):
 class WorkOrderUpdate(BaseModel):
     """局部更新工单请求。"""
 
-    title: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=1)
     device_id: Optional[str] = None
     type: Optional[str] = None
     priority: Optional[str] = None
@@ -162,9 +162,9 @@ class KnowledgeDocCreate(KnowledgeDocBase):
 class KnowledgeDocUpdate(BaseModel):
     """局部更新知识条目请求。"""
 
-    title: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=1)
     category: Optional[str] = None
-    content: Optional[str] = None
+    content: Optional[str] = Field(None, min_length=1)
     tags: Optional[List[str]] = None
 
 
@@ -261,7 +261,7 @@ class ScenarioCreate(ScenarioBase):
 class ScenarioUpdate(BaseModel):
     """局部更新场景请求。"""
 
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=1)
     description: Optional[str] = None
     trigger_type: Optional[str] = None
     enabled: Optional[bool] = None

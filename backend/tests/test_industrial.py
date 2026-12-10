@@ -6,10 +6,12 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.core.rag.embeddings import MockEmbedder
 from app.industrial.mqtt_bus import MQTTBridge
+from app.industrial.schemas import DeviceUpdate, KnowledgeDocUpdate, ScenarioUpdate, WorkOrderUpdate
 from app.industrial.service import IndustrialService
 from app.industrial.store import IndustrialStore
 from app.industrial.vector import ChromaVectorBackend, MilvusVectorBackend, NumpyVectorBackend, VectorStoreRouter
@@ -34,6 +36,19 @@ def vector_router(tmp_path):
         chroma_dir=str(tmp_path / "chroma"),
         milvus_uri=str(tmp_path / "milvus.db"),
     )
+
+
+def test_partial_update_schemas_reject_blank_required_text():
+    """局部更新不能把响应模型要求非空的字段改成空字符串。"""
+    for schema, field in (
+        (DeviceUpdate, "name"),
+        (WorkOrderUpdate, "title"),
+        (KnowledgeDocUpdate, "title"),
+        (KnowledgeDocUpdate, "content"),
+        (ScenarioUpdate, "name"),
+    ):
+        with pytest.raises(ValidationError):
+            schema(**{field: ""})
 
 
 def test_industrial_store_crud(industrial_store):
