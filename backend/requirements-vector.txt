@@ -1,0 +1,7 @@
+# 可选工业向量数据库依赖。
+# 默认 Demo 不强制安装：未安装时 VectorStoreRouter 会自动降级到内置 numpy 后端。
+# Linux/macOS 或 Docker 中安装后可演示真实 Chroma / Milvus Lite：
+#   pip install -r requirements-vector.txt
+# Windows 原生 Python 对 milvus-lite 支持有限，建议使用 Docker 或仅启用 Chroma。
+chromadb==1.5.9
+pymilvus[milvus-lite]==2.6.18

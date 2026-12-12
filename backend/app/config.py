@@ -7,7 +7,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,7 +29,14 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
     log_level: str = "INFO"
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins: str = "http://localhost:5173,http://localhost:5174,http://localhost:3000"
+    # 工业边缘/移动端常通过局域网 IP 访问 H5；仅放行本机与私有网段，公共域名仍需显式写入 cors_origins。
+    cors_origin_regex: str = (
+        r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|"
+        r"10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+        r"172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|"
+        r"192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$"
+    )
 
     # ---------- LLM ----------
     # 仅保留 DeepSeek 与小米 MiMo 两个提供商，二者均兼容 OpenAI Chat Completions 协议。
@@ -124,6 +131,28 @@ class Settings(BaseSettings):
     # DocumentService 中启用校验，生产环境还需相应调整 Nginx client_max_body_size）。
     upload_dir: str = "./data/uploads"
 
+    # ---------- 工业 MACC 演示域 ----------
+    # 设备/工单/场景/运行记录 SQLite 数据库。
+    industrial_db_path: str = "./data/industrial.db"
+    # 工业知识向量后端：auto / numpy / chroma / milvus。
+    # auto 优先尝试 Chroma，其次 Milvus Lite；可选依赖未安装时自动降级 numpy，保证离线可运行。
+    industrial_vector_backend: str = "auto"
+    industrial_vector_path: str = "./data/industrial_vectors.json"
+    industrial_chroma_path: str = "./data/chroma"
+    industrial_milvus_uri: str = "./data/milvus_lite.db"
+
+    # ---------- MQTT / 工业数据总线 ----------
+    # 默认 false：使用内置模拟总线，无需外部 broker 即可演示发布订阅、遥测入库与大屏联动。
+    # 设 true 后通过 aiomqtt 连接真实 broker；连接失败不会阻塞 API，会在状态中暴露 last_error。
+    mqtt_enabled: bool = False
+    mqtt_host: str = "localhost"
+    mqtt_port: int = 1883
+    mqtt_topic_prefix: str = "factory"
+    mqtt_client_id: str = "rag-industrial-demo"
+    # 真实 HTTP 回调默认禁止访问环回/内网/链路本地地址，防止演示平台被用作 SSRF 跳板。
+    # 仅在确实需要回调本机或内网 MES/SCADA 时显式设为 true。
+    industrial_http_allow_private_callbacks: bool = False
+
     @field_validator("cors_origins")
     @classmethod
     def _strip_origins(cls, v: str) -> str:
@@ -135,6 +164,13 @@ class Settings(BaseSettings):
         """将逗号分隔的跨域字符串解析为列表。"""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def effective_cors_origin_regex(self) -> Optional[str]:
+        """开发模式允许局域网联调；生产模式只信任显式 cors_origins。"""
+        if self.app_env.lower() in {"production", "prod"}:
+            return None
+        return self.cors_origin_regex
+
     def ensure_directories(self) -> None:
         """确保所有持久化目录存在（首次启动时自动创建）。"""
         for path in (
@@ -143,6 +179,9 @@ class Settings(BaseSettings):
             str(Path(self.memory_db_path).parent),
             str(Path(self.graph_store_path).parent),
             str(Path(self.runtime_config_path).parent),
+            str(Path(self.industrial_db_path).parent),
+            str(Path(self.industrial_vector_path).parent),
+            self.industrial_chroma_path,
         ):
             Path(path).mkdir(parents=True, exist_ok=True)
 

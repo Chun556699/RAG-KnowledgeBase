@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "theme": "src/theme/shadcn.theme.json",
+  "css": "src/theme/shadcn.scss",
+  "blocks": "src/components/blocks"
+}

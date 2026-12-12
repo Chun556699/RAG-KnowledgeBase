@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import agent, chat, documents, evaluation, graph, memory, models, settings as settings_api
+from app.api import agent, chat, documents, evaluation, graph, industrial, memory, models, settings as settings_api
 from app.config import get_settings
 from app.services.container import get_container, init_container, reset_container
 from app.utils.exceptions import AppException
@@ -38,10 +38,12 @@ async def lifespan(app: FastAPI):
     关闭阶段释放数据库连接等资源。
     """
     logger.info("应用启动中：初始化依赖容器…")
-    init_container()
+    container = init_container()
+    await container.industrial.start()
     logger.info("=== %s 已就绪 (env=%s) ===", settings.app_name, settings.app_env)
     yield
     logger.info("应用关闭中：释放资源…")
+    await container.industrial.stop()
     reset_container()
 
 
@@ -60,6 +62,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.effective_cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -96,6 +99,7 @@ app.include_router(models.router)
 app.include_router(graph.router)
 app.include_router(evaluation.router)
 app.include_router(settings_api.router)
+app.include_router(industrial.router)
 
 
 # ---------- 健康检查 ----------
