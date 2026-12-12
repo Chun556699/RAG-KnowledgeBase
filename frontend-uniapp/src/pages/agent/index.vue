@@ -315,7 +315,7 @@ onHide(() => {
             <view class="section-title">
               <view>
                 <view class="section-title-text">{{ selectedScenario.name }}</view>
-                <view class="section-note">StateGraph 节点拓扑 / 条件路由</view>
+                <view class="section-note">StateGraph 节点拓扑 / 条件路由 · 可横向滑动</view>
               </view>
               <view class="tag violet">{{ selectedScenario.trigger_type }}</view>
             </view>

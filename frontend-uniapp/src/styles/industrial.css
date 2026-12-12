@@ -286,6 +286,14 @@ view, text, scroll-view, input, textarea, button {
   margin-top: 16px;
 }
 
+.dashboard-grid > *,
+.dashboard-grid-3 > *,
+.split-layout > *,
+.two-col > *,
+.three-col > * {
+  min-width: 0;
+}
+
 /* ---------- 图表 ---------- */
 .chart-box {
   height: 268px;
@@ -453,8 +461,10 @@ view, text, scroll-view, input, textarea, button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   gap: 6px;
   min-height: 34px;
+  white-space: nowrap;
   padding: 7px 13px;
   border-radius: var(--sui-radius, 8px);
   color: var(--sui-primary-foreground, #fafafa);
@@ -586,6 +596,21 @@ view, text, scroll-view, input, textarea, button {
   gap: 10px;
   overflow-x: auto;
   padding: 8px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+.flow-canvas::-webkit-scrollbar {
+  height: 6px;
+}
+
+.flow-canvas::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #d4d4d8;
+}
+
+.flow-canvas::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .flow-node {

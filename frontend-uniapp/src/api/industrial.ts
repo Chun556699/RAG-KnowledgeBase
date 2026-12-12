@@ -155,6 +155,23 @@ interface RequestOptions {
   data?: any
 }
 
+function validationMessage(item: any): string {
+  const rawValue = item?.msg || item?.message || JSON.stringify(item)
+  const raw = typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue)
+  let msg = raw
+  if (raw === 'Field required') msg = '必填'
+  if (raw.includes('at least 1 character')) msg = '不能为空'
+  const location = Array.isArray(item?.loc) ? item.loc.filter((part: any) => part !== 'body').join('.') : ''
+  return location ? `${location}: ${msg}` : msg
+}
+
+function errorDetailMessage(detail: any, fallback: string): string {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) return detail.map(validationMessage).join('；')
+  if (detail && typeof detail === 'object') return validationMessage(detail)
+  return fallback
+}
+
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     uni.request({
@@ -167,8 +184,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data as T)
         } else {
-          const detail = (res.data as any)?.detail || (res.data as any)?.message || `HTTP ${res.statusCode}`
-          reject(new Error(detail))
+          const detail = (res.data as any)?.detail || (res.data as any)?.message
+          reject(new Error(errorDetailMessage(detail, `HTTP ${res.statusCode}`)))
         }
       },
       fail: (err) => reject(new Error(err.errMsg || '网络请求失败')),

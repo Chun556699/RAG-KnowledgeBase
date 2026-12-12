@@ -24,8 +24,7 @@ const opts = {
   xAxis: {
     fontColor: '#71717a',
     fontSize: 10,
-    itemCount: 5,
-    labelCount: 5,
+    labelCount: 4,
     scrollShow: false,
   },
   yAxis: {
