@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -309,44 +308,6 @@ def test_industrial_service_seed_overview_and_rag(tmp_path, vector_router):
         )
         assert run["status"] == "success"
         assert len(run["trace"]) >= 5
-    finally:
-        store.close()
-
-
-def test_industrial_service_refreshes_stale_demo_telemetry(tmp_path, vector_router):
-    """已有演示库重启时，如果趋势数据过期，会补齐近 12 小时遥测。"""
-    store = IndustrialStore(str(tmp_path / "stale-service.db"))
-    mqtt = MQTTBridge(
-        store=store,
-        enabled=False,
-        host="localhost",
-        port=1883,
-        topic_prefix="factory",
-        client_id="test",
-    )
-    IndustrialService(
-        settings=Settings(),
-        store=store,
-        vector_store=vector_router,
-        mqtt_bridge=mqtt,
-        llm_factory=None,
-    )
-    try:
-        before_count = len(store.list_telemetry(limit=10000))
-        stale_ts = time.time() - 8 * 3600
-        store.execute("UPDATE industrial_telemetry SET created_at=?", (stale_ts,))
-
-        IndustrialService(
-            settings=Settings(),
-            store=store,
-            vector_store=vector_router,
-            mqtt_bridge=mqtt,
-            llm_factory=None,
-        )
-
-        points = store.list_telemetry(limit=10000)
-        assert len(points) > before_count
-        assert points[0]["created_at"] > time.time() - 3600
     finally:
         store.close()
 

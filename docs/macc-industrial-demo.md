@@ -15,7 +15,7 @@
 | Python 后端 CRUD 与 API 集成 | FastAPI + Pydantic + SQLite Repository；设备、遥测、工单、知识、场景、运行记录完整 CRUD | `backend/app/api/industrial.py` |
 | 标准 REST 接口与数据上报 | 第三方系统统一报数入口，把 MES/SCADA/ERP 数据写入总线并转换为遥测点 | `POST /api/industrial/integrations/http-report` |
 | MQTT/HTTP 通信 | `aiomqtt` 真实 broker 桥接 + 离线模拟总线；支持发布、订阅、遥测入库、事件审计 | `GET/POST /api/industrial/mqtt/*` |
-| 独立开发、测试、部署、上线验证 | 91 个离线 pytest、Vue 类型检查、H5 生产构建、Docker Compose、一键启动脚本、截图文档 | 本文第 6/7 节 |
+| 独立开发、测试、部署、上线验证 | 90 个离线 pytest、Vue 类型检查、H5 生产构建、Docker Compose、一键启动脚本、截图文档 | 本文第 6/7 节 |
 | 工业数字化系统思维 | 设备接入 → 数据总线 → 规则/知识/RAG → Agent 决策 → 工单 → 现场闭环 → 大屏态势 | 页面与种子数据全流程 |
 
 ## 2. 系统架构
@@ -300,7 +300,7 @@ curl -X POST http://localhost:8000/api/industrial/scenarios/{scenario_id}/run \
 ## 7. 验证命令
 
 ```bash
-# 后端：91 个离线测试
+# 后端：90 个离线测试
 cd backend
 source .venv/bin/activate
 pytest -q
@@ -315,7 +315,7 @@ npm run build:h5
 
 本次交付基线验证结果：
 
-- `pytest -q`：**91 passed**
+- `pytest -q`：**90 passed**
 - `vue-tsc --noEmit`：**通过**
 - `npm run build:h5`：**通过**
 - `npm run build:mp-weixin`：**通过**

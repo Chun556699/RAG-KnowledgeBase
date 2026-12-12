@@ -115,38 +115,25 @@ class IndustrialService:
     # 种子数据：保证首次启动即有完整业务场景
     # ------------------------------------------------------------------
     def seed_if_empty(self) -> None:
-        """首次启动写入演示数据；已有数据时补齐过期的 12 小时趋势。"""
-        if self.store.count_table("industrial_devices") == 0:
-            logger.info("初始化工业 MACC 演示种子数据…")
-            devices = self._seed_devices()
-            self._seed_historical_telemetry(devices)
-            self._seed_work_orders(devices)
-            docs = self._seed_knowledge_docs()
-            if docs:
-                self.vector_store.reindex(docs)
-                self.store.mark_knowledge_indexed([d["id"] for d in docs], self.vector_store.active_backend)
-                self._mark_backend_synced(self.vector_store.active_backend)
-            self._seed_scenarios()
-            self.store.log_event(
-                level="info",
-                source="seed",
-                message="工业 MACC 演示数据初始化完成",
-                payload={"devices": len(devices), "knowledge_docs": len(docs)},
-            )
+        """首次启动时写入工业演示种子数据（幂等：已有设备则跳过）。"""
+        if self.store.count_table("industrial_devices") > 0:
             return
-        self._refresh_stale_demo_telemetry()
-
-    def _refresh_stale_demo_telemetry(self, stale_after_hours: int = 6) -> None:
-        """服务重启后刷新过期演示趋势，避免长期运行的大屏只剩空图表。"""
-        devices = self.store.list_devices()
-        if not devices:
-            return
-        latest = self.store.list_telemetry(limit=1)
-        latest_ts = float(latest[0]["created_at"]) if latest else 0.0
-        if time.time() - latest_ts < stale_after_hours * 3600:
-            return
-        logger.info("演示遥测已超过 %d 小时未更新，重新生成近 12 小时趋势…", stale_after_hours)
+        logger.info("初始化工业 MACC 演示种子数据…")
+        devices = self._seed_devices()
         self._seed_historical_telemetry(devices)
+        self._seed_work_orders(devices)
+        docs = self._seed_knowledge_docs()
+        if docs:
+            self.vector_store.reindex(docs)
+            self.store.mark_knowledge_indexed([d["id"] for d in docs], self.vector_store.active_backend)
+            self._mark_backend_synced(self.vector_store.active_backend)
+        self._seed_scenarios()
+        self.store.log_event(
+            level="info",
+            source="seed",
+            message="工业 MACC 演示数据初始化完成",
+            payload={"devices": len(devices), "knowledge_docs": len(docs)},
+        )
 
     def _ensure_vector_index_fresh(self) -> None:
         """向量后端切换或可选依赖后装时，自动校正索引数量。"""

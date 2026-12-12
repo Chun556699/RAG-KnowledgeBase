@@ -44,7 +44,7 @@
 | RAG 检索与 Prompt 调试 | 返回答案、命中片段、相似度、向量后端、fallback 标记与最终注入 Prompt |
 | Python 后端 CRUD / API 集成 | FastAPI + Pydantic + SQLite Repository，覆盖设备/遥测/工单/知识/场景/运行记录 |
 | MQTT / HTTP 通信 | `aiomqtt` 真实 broker 桥接 + 内置模拟总线；REST 报数统一进入数据总线 |
-| 独立开发、测试、部署 | 91 个离线 pytest、Vue 类型检查、H5 构建、Docker Compose、一键启动脚本 |
+| 独立开发、测试、部署 | 90 个离线 pytest、Vue 类型检查、H5 构建、Docker Compose、一键启动脚本 |
 | 工业数字化系统思维 | 设备接入 → 数据总线 → 知识/RAG → Agent 决策 → 工单 → 现场闭环 → 大屏态势 |
 
 ## UI 组件体系说明
@@ -225,7 +225,7 @@ npm run build:h5
 
 当前交付基线：
 
-- 后端：**91 passed**
+- 后端：**90 passed**
 - 前端类型检查：**通过**
 - H5 生产构建：**通过**
 - 微信小程序生产构建：**通过**
