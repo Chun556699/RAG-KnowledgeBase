@@ -26,7 +26,7 @@ const selectedDevice = computed(() => devices.value.find((d) => d.id === selecte
 const openOrders = computed(() => orders.value.filter((o) => o.status !== 'done' && o.status !== 'cancelled'))
 const healthColor = computed(() => {
   const health = selectedDevice.value?.health || 0
-  return health >= 85 ? '#42f5b3' : health >= 70 ? '#ffd166' : '#ff6b7a'
+  return health >= 85 ? '#34d399' : health >= 70 ? '#fbbf24' : '#f87171'
 })
 
 async function refresh() {
@@ -146,7 +146,7 @@ onLoad(refresh)
               v-for="device in devices"
               :key="device.id"
               class="device-row"
-              :style="{ borderColor: selectedDevice?.id === device.id ? 'rgba(49,231,255,.55)' : 'rgba(101,180,255,.12)' }"
+              :style="{ borderColor: selectedDevice?.id === device.id ? '#047857' : '#e4e4e7' }"
               @click="selectedDeviceId = device.id"
             >
               <view class="device-icon">{{ deviceIcon(device.type) }}</view>

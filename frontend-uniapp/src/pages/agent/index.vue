@@ -238,7 +238,7 @@ onHide(() => {
                 v-for="scenario in scenarios"
                 :key="scenario.id"
                 class="run-row"
-                :style="{ borderColor: selectedScenario?.id === scenario.id ? 'rgba(49,231,255,.5)' : 'rgba(101,180,255,.12)' }"
+                :style="{ borderColor: selectedScenario?.id === scenario.id ? '#047857' : '#e4e4e7' }"
                 @click="selectScenario(scenario.id)"
               >
                 <view class="item-title">{{ scenario.name }}</view>

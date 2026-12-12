@@ -44,9 +44,9 @@
     }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "white",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "MACC 工业智能体",
-    "navigationBarBackgroundColor": "#050816",
-    "backgroundColor": "#050816"
+    "navigationBarBackgroundColor": "#fafafa",
+    "backgroundColor": "#fafafa"
   }
 }

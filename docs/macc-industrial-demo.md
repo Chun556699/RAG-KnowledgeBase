@@ -7,7 +7,7 @@
 | 岗位要求 | 本 Demo 的可验证实现 | 入口 / 证据 |
 | --- | --- | --- |
 | UniApp + Vue 数据大屏、管理后台、多端页面 | Vue3 + uni-app + TypeScript；数据大屏、管理后台、Agent 编排、RAG 调试、移动巡检 5 个页面；Wot Design Uni + uCharts | `frontend-uniapp/`；`/#/` |
-| 多终端适配与效果调优 | 同一套 uni-app 页面可编译 H5/小程序/App；响应式网格、移动端窄栏布局、深色工业视觉体系；开发模式支持局域网 IP 联调 | `src/styles/industrial.css` |
+| 多终端适配与效果调优 | 同一套 uni-app 页面可编译 H5/小程序/App；响应式网格、移动端窄栏布局、shadcn 风格浅色工业视觉体系（shadcn-uniapp + Wot UI 适配）；开发模式支持局域网 IP 联调 | `src/styles/industrial.css` |
 | MACC/Agent 场景编排与业务配置 | 场景、节点、边、条件分支、动作参数持久化在 SQLite；前端 JSON 编辑器可保存/复制/启停场景 | `GET/PUT /api/industrial/scenarios` |
 | LangChain/LangGraph 原理 | 真实使用 LangGraph `StateGraph` 编译数据库编排；展示状态、节点、边、条件路由、执行 trace、逐节点耗时 | `backend/app/industrial/workflow.py` |
 | Milvus/Chroma 向量知识库 | 统一 `VectorStoreRouter` 适配 numpy/Chroma/Milvus Lite；未安装可选依赖自动降级，切换后端时按需同步索引 | `GET /api/industrial/vector-status` |
@@ -15,7 +15,7 @@
 | Python 后端 CRUD 与 API 集成 | FastAPI + Pydantic + SQLite Repository；设备、遥测、工单、知识、场景、运行记录完整 CRUD | `backend/app/api/industrial.py` |
 | 标准 REST 接口与数据上报 | 第三方系统统一报数入口，把 MES/SCADA/ERP 数据写入总线并转换为遥测点 | `POST /api/industrial/integrations/http-report` |
 | MQTT/HTTP 通信 | `aiomqtt` 真实 broker 桥接 + 离线模拟总线；支持发布、订阅、遥测入库、事件审计 | `GET/POST /api/industrial/mqtt/*` |
-| 独立开发、测试、部署、上线验证 | 85 个离线 pytest、Vue 类型检查、H5 生产构建、Docker Compose、一键启动脚本、截图文档 | 本文第 6/7 节 |
+| 独立开发、测试、部署、上线验证 | 91 个离线 pytest、Vue 类型检查、H5 生产构建、Docker Compose、一键启动脚本、截图文档 | 本文第 6/7 节 |
 | 工业数字化系统思维 | 设备接入 → 数据总线 → 规则/知识/RAG → Agent 决策 → 工单 → 现场闭环 → 大屏态势 | 页面与种子数据全流程 |
 
 ## 2. 系统架构
@@ -70,6 +70,7 @@ flowchart LR
 2. **离线可跑**：无 API Key、无 MQTT broker、无 Chroma/Milvus 依赖时，仍可使用内置 mock LLM/embedder、模拟总线和 numpy 向量后端完成演示。
 3. **可平滑升级**：填入 DeepSeek/MiMo 密钥可启用真实模型；安装可选依赖可切换 Chroma/Milvus；配置 broker 可连接真实 MQTT。
 4. **编排与执行分离**：业务人员在数据库/前端配置节点和边，执行层将其编译为真实 LangGraph，而不是写死 if/else 流程。
+5. **UI 工程化适配**：官方 shadcn/ui 以 React/Radix 为主，主演示端使用 shadcn-uniapp 主题 token 与 Wot UI 2.x 组件落地同一视觉语言；移动端导航、图表密度和中文字体栈均按真实设备约束调优。
 
 ## 3. 页面预览
 
@@ -299,7 +300,7 @@ curl -X POST http://localhost:8000/api/industrial/scenarios/{scenario_id}/run \
 ## 7. 验证命令
 
 ```bash
-# 后端：85 个离线测试
+# 后端：91 个离线测试
 cd backend
 source .venv/bin/activate
 pytest -q
@@ -314,7 +315,7 @@ npm run build:h5
 
 本次交付基线验证结果：
 
-- `pytest -q`：**85 passed**
+- `pytest -q`：**91 passed**
 - `vue-tsc --noEmit`：**通过**
 - `npm run build:h5`：**通过**
 - `npm run build:mp-weixin`：**通过**

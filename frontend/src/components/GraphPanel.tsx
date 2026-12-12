@@ -156,8 +156,8 @@ export default function GraphPanel({ model }: Props) {
                     selector: 'node',
                     style: {
                       label: 'data(label)',
-                      'background-color': '#6366f1',
-                      color: '#e5e7eb',
+                      'background-color': '#047857',
+                      color: '#ecfdf5',
                       'font-size': 10,
                       'text-valign': 'bottom',
                       'text-halign': 'center',

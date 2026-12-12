@@ -16,20 +16,22 @@ const chartData = computed(() => ({
 }))
 
 const opts = {
-  color: ['#31E7FF', '#FFD166'],
+  color: ['#047857', '#D97706'],
   padding: [12, 12, 8, 8],
   enableScroll: false,
-  legend: { show: true, position: 'top', fontColor: '#7f9cc2' },
+  dataLabel: false,
+  legend: { show: false, position: 'top', fontColor: '#6b6b74' },
   xAxis: {
-    fontColor: '#6687ae',
+    fontColor: '#71717a',
     fontSize: 10,
     itemCount: 5,
+    labelCount: 5,
     scrollShow: false,
   },
   yAxis: {
-    fontColor: '#6687ae',
+    fontColor: '#71717a',
     fontSize: 10,
-    splitLine: { show: true, lineColor: 'rgba(101,180,255,.12)' },
+    splitLine: { show: true, lineColor: '#e4e4e7' },
   },
   extra: {
     line: { type: 'curve', width: 2 },

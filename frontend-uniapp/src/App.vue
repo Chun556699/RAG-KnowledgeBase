@@ -6,8 +6,11 @@ onLaunch(() => {
 });
 </script>
 
+<style lang="scss">
+@use '@wot-ui/ui/styles/theme/index.scss' as *;
+@use './theme/shadcn.scss' as *;
+</style>
+
 <style>
-@import "@fontsource/noto-sans-sc/400.css";
-@import "@fontsource/noto-sans-sc/700.css";
 @import "./styles/industrial.css";
 </style>

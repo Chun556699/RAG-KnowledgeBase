@@ -37,15 +37,19 @@
 | 岗位能力 | 项目实现 |
 | --- | --- |
 | UniApp / Vue 数据大屏、后台、多端页面 | Vue3 + uni-app + TypeScript，包含大屏、后台、Agent 编排、RAG 调试、移动巡检 5 个页面 |
-| 多终端适配与效果调优 | Wot Design Uni、uCharts、响应式深色工业视觉体系；开发模式支持局域网 IP 联调，小程序/App 同源编译 |
+| 多终端适配与效果调优 | Wot Design Uni、uCharts、shadcn 风格浅色工业视觉体系（shadcn-uniapp 主题变量 + Wot UI 适配）；开发模式支持局域网 IP 联调，小程序/App 同源编译 |
 | MACC/Agent 场景编排 | 场景、节点、边、条件分支、Prompt、阈值、MQTT Topic、REST 回调均可持久化配置 |
 | LangChain / LangGraph 原理 | 使用真实 LangGraph `StateGraph` 编译执行，保留节点输入/输出/分支/耗时 trace |
 | Milvus / Chroma 向量知识库 | `VectorStoreRouter` 统一适配 numpy / Chroma / Milvus Lite，可用性检测、自动降级与跨后端按需同步 |
 | RAG 检索与 Prompt 调试 | 返回答案、命中片段、相似度、向量后端、fallback 标记与最终注入 Prompt |
 | Python 后端 CRUD / API 集成 | FastAPI + Pydantic + SQLite Repository，覆盖设备/遥测/工单/知识/场景/运行记录 |
 | MQTT / HTTP 通信 | `aiomqtt` 真实 broker 桥接 + 内置模拟总线；REST 报数统一进入数据总线 |
-| 独立开发、测试、部署 | 85 个离线 pytest、Vue 类型检查、H5 构建、Docker Compose、一键启动脚本 |
+| 独立开发、测试、部署 | 91 个离线 pytest、Vue 类型检查、H5 构建、Docker Compose、一键启动脚本 |
 | 工业数字化系统思维 | 设备接入 → 数据总线 → 知识/RAG → Agent 决策 → 工单 → 现场闭环 → 大屏态势 |
+
+## UI 组件体系说明
+
+官方 shadcn/ui 主要面向 React/Radix；本项目主演示端是 Vue3 + uni-app，因此采用 **shadcn-uniapp 生成的 shadcn 语义主题变量 + Wot UI 2.x 组件适配**，保留 shadcn 的浅色、低阴影、细边框、清晰层级和紧凑密度，而不是直接复制深蓝 AI 风。原 React RAG 工作台也同步替换为同一套锌灰 + 祖母绿的克制配色。
 
 ---
 
@@ -221,7 +225,7 @@ npm run build:h5
 
 当前交付基线：
 
-- 后端：**85 passed**
+- 后端：**91 passed**
 - 前端类型检查：**通过**
 - H5 生产构建：**通过**
 - 微信小程序生产构建：**通过**

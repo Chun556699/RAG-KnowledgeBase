@@ -208,8 +208,14 @@ onHide(() => {
 
           <view class="glass-card card-pad">
             <view class="section-title">
-              <view class="section-title-text">能耗功率趋势 / 12 小时</view>
-              <view class="section-note">数据总线实时入库</view>
+              <view>
+                <view class="section-title-text">能耗功率趋势 / 12 小时</view>
+                <view class="section-note">数据总线实时入库</view>
+              </view>
+              <view class="legend-row">
+                <text><text class="legend-dot" />均值</text>
+                <text><text class="legend-dot orange" />峰值</text>
+              </view>
             </view>
             <TrendChart :points="overview.power_series" type="line" />
             <view class="section-title" style="margin-top: 14px">

@@ -5,23 +5,23 @@
 
 :root {
   /* 表面：工作区用中浅灰，卡片用微灰（非纯白）降低对比，整体柔和不刺眼 */
-  --bg: #e7e9ee;
-  --surface: #fafbfc;
-  --surface-subtle: #f1f3f6;
-  --border: #dadde4;
-  --border-strong: #c8cdd6;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
 
   /* 文本 */
-  --text: #14171f;
-  --text-secondary: #4b5563;
-  --text-muted: #8b93a1;
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
 
   /* 品牌与语义色 */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eaf1ff;
-  --accent: #7c3aed;
-  --accent-soft: #f2ecfe;
+  --primary: #047857;
+  --primary-hover: #065f46;
+  --primary-soft: #e8f5f0;
+  --accent: #b45309;
+  --accent-soft: #fff8eb;
   --success: #059669;
   --success-soft: #e7f6ef;
   --danger: #dc2626;
@@ -36,7 +36,7 @@
   --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif;
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Roboto, Helvetica, Arial, sans-serif;
 }
 
 * {
@@ -147,10 +147,7 @@ select:focus {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  background: linear-gradient(120deg, var(--primary), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text);
 }
 .sidebar-brand .subtitle {
   font-size: 11.5px;
@@ -443,7 +440,7 @@ select:focus {
   background: var(--primary);
 }
 .message.assistant .avatar {
-  background: linear-gradient(135deg, var(--accent), var(--primary));
+  background: #18181b;
 }
 
 .message .bubble {
@@ -779,7 +776,7 @@ select:focus {
 .alert.info {
   background: var(--primary-soft);
   color: var(--primary);
-  border-color: rgba(37, 99, 235, 0.15);
+  border-color: rgba(4, 120, 87, 0.15);
 }
 
 .empty {
