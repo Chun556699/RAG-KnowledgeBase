@@ -5,6 +5,8 @@
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FChun556699%2FRAG-KnowledgeBase)
 
+> **线上真实演示地址**：<https://rag-knowledge-base-alpha.vercel.app>（零密钥开箱即用，支持在右上角切换 RBAC 角色与左下角 BYOK 接入真实大模型）
+
 ---
 
 ## 核心工程亮点（经得起业务落地与深度技术追问）
